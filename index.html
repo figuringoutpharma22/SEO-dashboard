@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SEO Ops Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root{
+  --paper:#F2F3F1;
+  --card:#FFFFFF;
+  --ink:#1E2A2F;
+  --ink-soft:#7A8781;
+  --line:#E1E4E0;
+  --amber:#C97A1F;
+  --amber-tint:#FBEFDC;
+  --teal:#2F6F6B;
+  --rose:#B34A5A;
+  --rose-tint:#F7E3E6;
+  --violet:#7A6BA8;
+  --violet-tint:#EAE6F4;
+  --radius:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{background:var(--paper);color:var(--ink);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.55;min-height:100vh;}
+.app{max-width:920px;margin:0 auto;padding:20px 16px 70px;}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.brand h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;margin:0;letter-spacing:-.01em;}
+.brand .sub{font-size:11.5px;color:var(--ink-soft);margin-top:2px;}
+
+.tabs{display:flex;gap:2px;margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;overflow-x:auto;max-width:100%;}
+.tab-btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12px;background:none;border:none;padding:8px 11px;cursor:pointer;color:var(--ink-soft);border-radius:7px;transition:all .15s;white-space:nowrap;flex-shrink:0;}
+.tab-btn.active{color:#fff;background:var(--ink);}
+
+.panel{animation:fadein .18s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:translateY(0);}}
+
+.banner{border-radius:10px;padding:10px 13px;font-size:12.5px;font-weight:500;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.banner.holiday{background:var(--rose-tint);color:#8A3947;}
+.banner.wfh{background:var(--amber-tint);color:#8A5A0F;}
+.banner.halfday{background:var(--violet-tint);color:#4E3F80;}
+
+.datenav{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.datenav .navbtn{background:var(--card);border:1px solid var(--line);border-radius:8px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-soft);flex-shrink:0;font-size:16px;}
+.datenav .dateheading{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;flex:1;min-width:140px;}
+.datenav .dateheading .rel{color:var(--ink-soft);font-weight:500;font-size:12px;margin-left:4px;display:block;}
+.datenav .today-jump{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink-soft);background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:8px;cursor:pointer;}
+
+.section-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12.5px;margin:22px 0 9px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.03em;}
+.section-title .count{font-weight:400;text-transform:none;letter-spacing:0;}
+.section-title.first{margin-top:0;}
+
+.task-list{display:flex;flex-direction:column;gap:7px;}
+.task-row{display:flex;align-items:flex-start;gap:11px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--client-color, var(--line));border-radius:9px;padding:11px 12px;}
+.task-row.done{opacity:0.5;}
+.task-row.done .task-label{text-decoration:line-through;}
+.chk{width:19px;height:19px;border-radius:5px;border:1.5px solid #C7CDC9;flex-shrink:0;margin-top:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:#fff;transition:all .12s;}
+.chk.checked{background:var(--teal);border-color:var(--teal);}
+.chk.checked::after{content:'✓';color:#fff;font-size:12px;font-weight:700;}
+.task-main{flex:1;min-width:0;}
+.task-label{font-size:13px;font-weight:500;}
+.task-meta{font-size:11px;color:var(--ink-soft);margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.task-meta .clientdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.tag-amber{color:var(--amber);font-weight:600;}
+.tag-rose{color:var(--rose);font-weight:600;}
+.tag-violet{color:var(--violet);font-weight:600;}
+.notes-toggle{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:10.5px;padding:2px 0;text-decoration:underline;text-underline-offset:2px;}
+.notes-box{margin-top:6px;font-size:12px;color:var(--ink-soft);background:var(--paper);border-radius:7px;padding:8px 10px;white-space:pre-wrap;font-family:'JetBrains Mono',monospace;}
+.notes-box textarea{width:100%;border:none;background:transparent;font-family:'JetBrains Mono',monospace;font-size:12px;resize:vertical;min-height:44px;color:var(--ink);}
+.notes-box textarea:focus{outline:none;}
+
+.empty-note{color:var(--ink-soft);font-size:12.5px;padding:16px;text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);}
+
+/* calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-head h2{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;margin:0;}
+.cal-navbtn{background:var(--card);border:1px solid var(--line);border-radius:8px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.cal-hint{font-size:10.5px;color:var(--ink-soft);margin-bottom:8px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-dow{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ink-soft);text-align:center;padding-bottom:2px;}
+.cal-cell{position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:3px 3px 4px;display:flex;flex-direction:column;gap:2px;cursor:pointer;}
+.cal-cell.other-month{opacity:0.3;}
+.cal-cell.is-today{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset;}
+.cal-cell.holiday{background:var(--rose-tint);}
+.cal-cell.wfh{background:var(--amber-tint);}
+.cal-cell.halfday{background:var(--violet-tint);}
+.cal-daynum{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-soft);}
+.cal-corner{position:absolute;top:2px;right:3px;font-size:6px;font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:.02em;}
+.cal-corner.holiday{color:var(--rose);}
+.cal-corner.wfh{color:var(--amber);}
+.cal-corner.halfday{color:var(--violet);}
+.cal-chips{display:flex;flex-direction:column;gap:1.5px;}
+.cal-chip{font-size:7.5px;font-family:'JetBrains Mono',monospace;font-weight:600;padding:1px 3px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;}
+.cal-chip.report{color:#fff;}
+.cal-chip.biweekly{background:transparent;border:1px solid currentColor;color:var(--teal);}
+.cal-dot-row{display:flex;gap:2px;flex-wrap:wrap;}
+.cal-dot{width:4.5px;height:4.5px;border-radius:50%;flex-shrink:0;}
+.cal-dot.recur{background:none;border-radius:1px;border:1.2px solid currentColor;width:4px;height:4px;}
+.cal-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;font-size:10.5px;color:var(--ink-soft);}
+.cal-legend .item{display:flex;align-items:center;gap:4px;}
+.cal-legend .swatch{width:8px;height:8px;border-radius:50%;}
+.cal-legend .chipdemo{font-size:7.5px;font-family:'JetBrains Mono',monospace;font-weight:600;padding:1px 4px;border-radius:3px;background:var(--ink-soft);color:#fff;}
+
+/* client cards */
+.client-grid{display:flex;flex-direction:column;gap:9px;}
+.client-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;}
+.client-head{display:flex;align-items:center;gap:9px;padding:12px 13px;cursor:pointer;flex-wrap:wrap;}
+.client-swatch{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.client-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13.5px;flex:1;min-width:100px;}
+.client-sub{font-size:11px;color:var(--ink-soft);}
+.chevron{transition:transform .15s;color:var(--ink-soft);flex-shrink:0;}
+.client-card.open .chevron{transform:rotate(90deg);}
+.client-body{display:none;padding:2px 13px 15px;border-top:1px solid var(--line);}
+.client-card.open .client-body{display:block;}
+
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:13px 0;}
+.field-grid.wide{grid-template-columns:1fr 1fr 1fr;}
+.field label,.form-label{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);margin-bottom:4px;font-family:'JetBrains Mono',monospace;}
+.field input,.field select,.form-input,.form-select,.form-textarea{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:7px;font-family:'Inter',sans-serif;font-size:13px;background:var(--paper);color:var(--ink);}
+.form-textarea{font-family:'JetBrains Mono',monospace;font-size:12px;min-height:52px;resize:vertical;}
+
+.subsection{margin-top:16px;}
+.subsection h4{font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;margin:0 0 8px;color:var(--ink);}
+.recur-row,.oneoff-row{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:6px;}
+.recur-top,.oneoff-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.recur-top input[type=text],.oneoff-top input[type=text]{flex:1;min-width:110px;border:none;background:transparent;font-size:12.5px;font-family:'Inter',sans-serif;color:var(--ink);padding:4px 0;}
+.recur-top input[type=text]:focus,.oneoff-top input[type=text]:focus{outline:none;}
+.daychips{display:flex;gap:3px;flex-wrap:wrap;}
+.daychip{width:23px;height:23px;border-radius:5px;border:1px solid var(--line);background:#fff;font-family:'JetBrains Mono',monospace;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-soft);flex-shrink:0;}
+.daychip.on{background:var(--teal);color:#fff;border-color:var(--teal);}
+.oneoff-top input[type=date]{border:1px solid var(--line);border-radius:6px;padding:5px 6px;font-family:'JetBrains Mono',monospace;font-size:11px;background:#fff;}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--ink-soft);padding:4px;border-radius:5px;display:flex;align-items:center;flex-shrink:0;}
+.small-note-toggle{font-size:10.5px;color:var(--ink-soft);background:none;border:none;cursor:pointer;text-decoration:underline;text-underline-offset:2px;margin-top:4px;padding:0;}
+
+.color-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+.swatch-opt{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+.swatch-opt.selected{border-color:var(--ink);}
+
+.btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12.5px;background:var(--ink);color:#fff;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;}
+.btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line);}
+.btn-sm{padding:6px 10px;font-size:11.5px;}
+.btn-danger{background:var(--rose);}
+.top-actions{display:flex;justify-content:flex-end;margin-bottom:12px;}
+.add-client-form{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:14px;}
+
+.senior-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:16px;}
+.senior-form .full{grid-column:1/-1;}
+.senior-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px;margin-bottom:8px;}
+.senior-top{display:flex;justify-content:space-between;align-items:flex-start;gap:9px;flex-wrap:wrap;}
+.status-select{font-family:'JetBrains Mono',monospace;font-size:10px;border:1px solid var(--line);border-radius:20px;padding:4px 8px;background:var(--paper);color:var(--ink-soft);}
+
+.loading-msg{text-align:center;padding:50px;color:var(--ink-soft);font-family:'JetBrains Mono',monospace;font-size:12px;}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:20px;font-size:12.5px;font-family:'Space Grotesk',sans-serif;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:100;max-width:90%;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+@media(max-width:520px){
+  .app{padding:14px 10px 60px;}
+  .field-grid,.field-grid.wide{grid-template-columns:1fr 1fr;}
+  .senior-form{grid-template-columns:1fr;}
+  .cal-cell{min-height:38px;}
+  .cal-chip{font-size:6.5px;}
+  .cal-dow{font-size:8px;}
+  .brand h1{font-size:17px;}
+  .datenav .dateheading{font-size:13.5px;}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="loading-msg">Loading your dashboard…</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOW_FULL = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const COLOR_PALETTE = ['#4C6B8A','#6B8F71','#B0668C','#C97B3D','#7A6BA8','#3E8E7E','#B5763A','#5C7A99','#9A5B6B','#4E8F8A'];
+const SCHEMA_VERSION = 2;
+// Universal alternating-Saturday anchor: 18 July 2026 is a confirmed WORKING (WFH) Saturday.
+// Every 2nd Saturday from here is working; the ones in between are off. This runs forever.
+const ANCHOR_WFH_SATURDAY = new Date(2026, 6, 18);
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function dateKey(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function dowLabel(d){ return DOW_FULL[d.getDay()]; }
+function shortName(name){ const w = name.split(' ')[0].replace(/'s$/,''); return w.length>7 ? w.slice(0,7) : w; }
+
+function saturdayAutoStatus(d){
+  const diffDays = Math.round((d - ANCHOR_WFH_SATURDAY)/86400000);
+  const diffWeeks = diffDays/7;
+  const parity = ((Math.round(diffWeeks) % 2) + 2) % 2;
+  return parity===0 ? 'wfh' : 'holiday';
+}
+function getDayStatus(d){
+  const key = dateKey(d);
+  if(state.holidays[key]) return state.holidays[key];
+  if(d.getDay()===6) return saturdayAutoStatus(d);
+  return 'working';
+}
+function isHoliday(d){ return d.getDay()===0 ? false : getDayStatus(d)==='holiday'; }
+function isWFH(d){ return getDayStatus(d)==='wfh'; }
+function isHalfDay(d){ return getDayStatus(d)==='halfday'; }
+function isWorkingDay(d){ return d.getDay()!==0 && !isHoliday(d); }
+
+/* Reporting must always land inside the SAME Mon–Sat week as the target day — never pushed
+   into the following week. If the target lands on Sat and that Saturday is off, pull back to
+   Friday. If it lands on Sunday, use that week's Saturday if it's working, else Friday. */
+function computeReportDate(year, monthIdx, day){
+  if(!day) return null;
+  let d = new Date(year, monthIdx, day);
+  const dow = d.getDay();
+  if(dow===6){
+    if(isHoliday(d)) d.setDate(d.getDate()-1); // off Saturday -> Friday same week
+    // working Saturday -> stays on Saturday
+  } else if(dow===0){
+    const sat = new Date(d); sat.setDate(sat.getDate()-1);
+    if(!isHoliday(sat)) d = sat; else d.setDate(d.getDate()-2); // Saturday if working, else Friday
+  }
+  return d;
+}
+function sameDay(a,b){ return a && b && a.toDateString()===b.toDateString(); }
+
+function defaultData(){
+  return {
+    clients: [
+      { id:'hhs', name:'Happy Hand Stitching', priority:true, color:COLOR_PALETTE[0],
+        reportDay:13, smo:'Diya', gmbAccess:'seogrp2', note:'',
+        recurring:[
+          {id:uid(), label:'GMB posts (min 8/month, aim higher)', days:['Mon','Thu'], notes:''},
+          {id:uid(), label:'Upload GMB photos (10/week target)', days:['Mon','Tue','Wed','Thu','Fri'], notes:''},
+          {id:uid(), label:'Backlink building (40/month · 1/day)', days:['Mon','Tue','Wed','Thu','Fri'], notes:''},
+          {id:uid(), label:'Send weekly report to client', days:['Sat'], notes:''},
+          {id:uid(), label:'GMB performance audit', days:['Mon'], notes:''}
+        ], oneOff:[] },
+      { id:'meera', name:"Meera's Fitness Centre", priority:true, color:COLOR_PALETTE[1],
+        reportDay:13, smo:'Pratik', gmbAccess:'seogrp2', note:'',
+        recurring:[
+          {id:uid(), label:'GMB posts (min 8/month, aim higher)', days:['Tue','Fri'], notes:''},
+          {id:uid(), label:'Backlink building (40/month · 1/day)', days:['Mon','Tue','Wed','Thu','Fri'], notes:''},
+          {id:uid(), label:'Publish 1 blog post on website', days:['Wed'], notes:''},
+          {id:uid(), label:'Send weekly report to client', days:['Fri'], notes:''},
+          {id:uid(), label:'GMB performance audit', days:['Tue'], notes:''}
+        ], oneOff:[] },
+      { id:'vog', name:'VOG Beauty', priority:true, color:COLOR_PALETTE[2],
+        reportDay:9, smo:'', gmbAccess:'seogrp2',
+        note:'Majan, Dubai · Wix-hosted (not WordPress) — flag Wix/platform updates if impressions or clicks drop.',
+        recurring:[
+          {id:uid(), label:'GMB posts (min 8/month, aim higher)', days:['Mon','Wed'], notes:''},
+          {id:uid(), label:'Backlink building (40/month · 1/day)', days:['Mon','Tue','Wed','Thu','Fri'], notes:''},
+          {id:uid(), label:'Publish 1 blog post on website', days:['Thu'], notes:''},
+          {id:uid(), label:'Send weekly report to client', days:['Fri'], notes:''},
+          {id:uid(), label:'GMB performance audit', days:['Wed'], notes:''}
+        ], oneOff:[] },
+      { id:'sweet', name:'Sweet Home', priority:true, color:COLOR_PALETTE[3],
+        reportDay:29, smo:'', gmbAccess:'seogrp2',
+        note:"Tip from senior: use regex to help surface blog topic ideas.",
+        recurring:[
+          {id:uid(), label:'GMB posts (min 8/month, aim higher)', days:['Thu','Sat'], notes:''},
+          {id:uid(), label:'Backlink building (40/month · 1/day)', days:['Mon','Tue','Wed','Thu','Fri'], notes:''},
+          {id:uid(), label:'Publish 1 blog post on website', days:['Fri'], notes:''},
+          {id:uid(), label:'Send weekly report to client', days:['Fri'], notes:''},
+          {id:uid(), label:'GMB performance audit', days:['Thu'], notes:''}
+        ], oneOff:[] },
+      { id:'besto', name:'BestoSEO', priority:false, color:COLOR_PALETTE[4],
+        reportDay:null, smo:'', gmbAccess:'',
+        note:'Not yet briefed — a few pages assigned, scope TBD. Add recurring tasks and one-off tasks here once briefed.',
+        recurring:[], oneOff:[] }
+    ],
+    seniorTasks:[],
+    completions:{},
+    holidays:{}, // manual overrides ONLY: { 'YYYY-MM-DD': 'holiday'|'halfday'|'wfh' } — Saturdays auto-compute unless overridden
+    schemaVersion: SCHEMA_VERSION
+  };
+}
+
+let state = null;
+let openClientId = null;
+let activeTab = 'today';
+let viewedDate = new Date();
+let calMonth = new Date().getMonth();
+let calYear = new Date().getFullYear();
+let showAddClient = false;
+let pickedColor = COLOR_PALETTE[0];
+
+const SUPABASE_URL = 'https://wbocwlnjdyooxznkhsmh.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indib2N3bG5qZHlvb3h6bmtoc21oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMTY1NDksImV4cCI6MjA5OTc5MjU0OX0.Hcdn-N6-lQmG2lso1sbEK5CgPX0qeq5EFRbFZaYN_Mw';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function loadData(){
+  try{
+    const { data, error } = await sb
+      .from('dashboard_state')
+      .select('data')
+      .eq('id', 'main')
+      .single();
+    if(error) throw error;
+    if(data && data.data && Object.keys(data.data).length > 0){
+      state = data.data;
+      migrate();
+    }else{
+      state = defaultData();
+      await saveData();
+    }
+  }catch(e){
+    console.error(e);
+    state = defaultData();
+    showToast('Offline mode — changes will not be saved');
+  }
+}
+function migrate(){
+  state.clients.forEach(c=>{
+    if(!c.oneOff) c.oneOff=[];
+    c.recurring = (c.recurring||[]).filter(r=>!/biweekly/i.test(r.label));
+    c.recurring.forEach(r=>{ if(r.notes===undefined) r.notes=''; });
+  });
+  if(state.bestoNotes){
+    const besto = state.clients.find(c=>c.id==='besto');
+    if(besto && !besto.note) besto.note = state.bestoNotes;
+    delete state.bestoNotes;
+  }
+  if(!state.holidays) state.holidays = {};
+  if(!state.schemaVersion || state.schemaVersion < SCHEMA_VERSION){
+    state.holidays = {};
+    state.schemaVersion = SCHEMA_VERSION;
+  }
+}
+async function saveData(){
+  try{
+    const { error } = await sb
+      .from('dashboard_state')
+      .update({ data: state, updated_at: new Date().toISOString() })
+      .eq('id', 'main');
+    if(error) throw error;
+  }catch(e){
+    console.error(e);
+    showToast('Save failed — check connection');
+  }
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t=setTimeout(()=>t.classList.remove('show'),1800);
+}
+function escapeHTML(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+function escapeAttr(s){ return (s||'').replace(/"/g,'&quot;'); }
+function findClient(id){ return state.clients.find(c=>c.id===id); }
+
+function render(){
+  const app=document.getElementById('app');
+  app.innerHTML = `
+    <div class="topbar"><div class="brand"><h1>SEO Ops Dashboard</h1><div class="sub">personal task tracker</div></div></div>
+    <div class="tabs">${['today:Today','calendar:Calendar','clients:Clients','senior:Senior Tasks']
+      .map(t=>{const [id,label]=t.split(':'); return `<button class="tab-btn ${activeTab===id?'active':''}" data-tab="${id}">${label}</button>`;}).join('')}</div>
+    <div class="panel" id="panel-root"></div>`;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.tab; render();}));
+  const root=document.getElementById('panel-root');
+  if(activeTab==='today') root.innerHTML = renderToday();
+  else if(activeTab==='calendar') root.innerHTML = renderCalendar();
+  else if(activeTab==='clients') root.innerHTML = renderClients();
+  else if(activeTab==='senior') root.innerHTML = renderSenior();
+  attachPanelHandlers();
+}
+
+/* ---------- TODAY ---------- */
+function relativeLabel(d){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const cmp = new Date(d); cmp.setHours(0,0,0,0);
+  const diff = Math.round((cmp-today)/86400000);
+  if(diff===0) return 'Today';
+  if(diff===1) return 'Tomorrow';
+  if(diff===-1) return 'Yesterday';
+  if(diff>1) return `In ${diff} days`;
+  return `${Math.abs(diff)} days ago`;
+}
+
+function renderToday(){
+  const dow = dowLabel(viewedDate);
+  const dKey = dateKey(viewedDate);
+  const holiday = isHoliday(viewedDate);
+  const wfh = isWFH(viewedDate);
+  const halfday = isHalfDay(viewedDate);
+  let rows = [];
+
+  state.clients.forEach(c=>{
+    if(!holiday){
+      c.recurring.forEach(rt=>{
+        if(rt.days.includes(dow)){
+          const compKey = `${dKey}::${rt.id}`;
+          rows.push({client:c, label:rt.label, notes:rt.notes, done: !!state.completions[compKey], compKey, recurId:rt.id, satOnly: dow==='Sat'});
+        }
+      });
+    }
+    const rd = computeReportDate(viewedDate.getFullYear(), viewedDate.getMonth(), c.reportDay);
+    if(sameDay(rd, viewedDate)){
+      const key = `${dKey}::report-${c.id}`;
+      rows.push({client:c, label:'Monthly reporting day — run keyword ranking, build presentation, send report + deck to client', done: !!state.completions[key], compKey:key, special:true});
+    }
+    c.oneOff.forEach(t=>{
+      if(t.date===dKey) rows.push({client:c, label:t.label, notes:t.notes, done:!!t.done, oneOffId:t.id, oneOff:true});
+    });
+  });
+
+  // Biweekly keyword ranking: every WORKING Saturday, for all priority clients (learned rule)
+  if(viewedDate.getDay()===6 && wfh){
+    state.clients.filter(c=>c.priority).forEach(c=>{
+      const key = `${dKey}::biweekly-${c.id}`;
+      rows.push({client:c, label:'Keyword ranking check (biweekly, internal only)', done: !!state.completions[key], compKey:key, special:true, biweekly:true});
+    });
+  }
+
+  rows.sort((a,b)=> (b.client.priority - a.client.priority));
+
+  const seniorDue = state.seniorTasks.filter(t=>t.status!=='done' && t.deadline && t.deadline<=dKey)
+    .sort((a,b)=> (a.priority-b.priority) || (a.deadline||'').localeCompare(b.deadline||''));
+
+  let html = `<div class="datenav">
+    <div class="navbtn" id="nav-prev">‹</div>
+    <div class="dateheading">${viewedDate.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'})}<span class="rel">${relativeLabel(viewedDate)}</span></div>
+    <div class="navbtn" id="nav-next">›</div>
+    <div class="today-jump" id="jump-today">Today</div>
+  </div>`;
+
+  if(holiday) html += `<div class="banner holiday">🔴 Holiday — no recurring tasks scheduled today</div>`;
+  else if(wfh) html += `<div class="banner wfh">🟡 Work from home today · 9:30 AM – 1:30 PM</div>`;
+  else if(halfday) html += `<div class="banner halfday">🟣 Half day today</div>`;
+
+  html += `<div class="section-title first">Client tasks <span class="count">· ${rows.length}</span></div>`;
+  html += rows.length ? `<div class="task-list">${rows.map(r=>taskRowHTML(r)).join('')}</div>`
+    : `<div class="empty-note">Nothing scheduled for this day.</div>`;
+
+  html += `<div class="section-title">Senior-assigned tasks due or overdue <span class="count">· ${seniorDue.length}</span></div>`;
+  html += seniorDue.length ? `<div class="task-list">${seniorDue.map(t=>seniorTodayRowHTML(t,dKey)).join('')}</div>`
+    : `<div class="empty-note">Nothing from seniors due by this day.</div>`;
+  return html;
+}
+
+function taskRowHTML(r){
+  const compKey = r.oneOff ? '' : r.compKey;
+  const notesType = r.oneOff ? 'oneoff' : (r.recurId ? 'recur' : '');
+  const notesId = r.oneOff ? r.oneOffId : (r.recurId || '');
+  const notesKey = r.compKey || r.oneOffId;
+  const canNote = notesType !== '';
+  return `<div class="task-row ${r.done?'done':''}" style="--client-color:${r.client.color}">
+    <div class="chk ${r.done?'checked':''}" ${r.oneOff?`data-oneoff-done="${r.oneOffId}" data-oneoff-client="${r.client.id}"`:`data-comp="${compKey}"`}></div>
+    <div class="task-main">
+      <div class="task-label">${escapeHTML(r.label)}</div>
+      <div class="task-meta"><span class="clientdot" style="background:${r.client.color}"></span>${escapeHTML(r.client.name)}${r.satOnly?' <span class="tag-amber">· schedule on Saturday</span>':''}${r.biweekly?' <span class="tag-amber">· schedule on Saturday</span>':''}${(r.special&&!r.biweekly)?' <span class="tag-amber">· scheduled</span>':''}${r.oneOff?' <span class="tag-amber">· one-off</span>':''}</div>
+      ${canNote ? `<button class="notes-toggle" data-toggle-today-notes="${notesKey}" data-notes-type="${notesType}" data-notes-client="${r.client.id}" data-notes-id="${notesId}">${r.notes?'view/edit notes':'+ add notes'}</button>
+      <div class="notes-box" style="display:none;" data-today-notes-box="${notesKey}"><textarea placeholder="Notes...">${escapeHTML(r.notes||'')}</textarea></div>` : ''}
+    </div>
+  </div>`;
+}
+function seniorTodayRowHTML(t,dKey){
+  const overdue = t.deadline && t.deadline < dKey;
+  return `<div class="task-row">
+    <div class="chk" data-senior-done="${t.id}"></div>
+    <div class="task-main">
+      <div class="task-label">${escapeHTML(t.title)}</div>
+      <div class="task-meta">${t.project?escapeHTML(t.project)+' · ':''}P${t.priority}${t.deadline?` · <span class="${overdue?'tag-rose':'tag-amber'}">${overdue?'overdue':'due '+t.deadline}</span>`:''}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- CALENDAR ---------- */
+function renderCalendar(){
+  const monthName = new Date(calYear, calMonth, 1).toLocaleDateString('en-US',{month:'long', year:'numeric'});
+  const firstOfMonth = new Date(calYear, calMonth, 1);
+  const startOffset = (firstOfMonth.getDay()+6)%7;
+  const gridStart = new Date(calYear, calMonth, 1-startOffset);
+
+  let cells='';
+  for(let i=0;i<42;i++){
+    const cellDate = new Date(gridStart); cellDate.setDate(gridStart.getDate()+i);
+    const inMonth = cellDate.getMonth()===calMonth;
+    const isToday = sameDay(cellDate, new Date());
+    const key = dateKey(cellDate);
+    const status = getDayStatus(cellDate);
+    const cellDow = dowLabel(cellDate);
+    let chips = [], dots = [];
+    state.clients.forEach(c=>{
+      [0,-1,1].forEach(offset=>{
+        const dt = new Date(cellDate.getFullYear(), cellDate.getMonth()+offset, 1);
+        const rd = computeReportDate(dt.getFullYear(), dt.getMonth(), c.reportDay);
+        if(sameDay(rd, cellDate)) chips.push(`<div class="cal-chip report" style="background:${c.color}" title="${escapeAttr(c.name)} — monthly report">${escapeHTML(shortName(c.name))}</div>`);
+      });
+      c.oneOff.forEach(t=>{ if(t.date===key) dots.push(`<span class="cal-dot" style="background:${c.color}" title="${escapeAttr(c.name)} — ${escapeAttr(t.label)}"></span>`); });
+      // recurring day-of-week tasks — reads live from each client's current day assignments,
+      // so moving a task's day in the Clients tab shows up here immediately
+      if(status!=='holiday'){
+        const dueToday = c.recurring.filter(rt=>rt.days.includes(cellDow));
+        if(dueToday.length){
+          const titleText = c.name+' — '+dueToday.map(rt=>rt.label).join('; ');
+          dots.push(`<span class="cal-dot recur" style="color:${c.color}" title="${escapeAttr(titleText)}"></span>`);
+        }
+      }
+    });
+    if(cellDate.getDay()===6 && status==='wfh'){
+      chips.push(`<div class="cal-chip biweekly" title="Biweekly keyword ranking — all 4 priority clients">kw ranking</div>`);
+    }
+    cells += `<div class="cal-cell ${inMonth?'':'other-month'} ${isToday?'is-today':''} ${status!=='working'?status:''}" data-cal-cell="${key}">
+      <div class="cal-daynum">${cellDate.getDate()}</div>
+      ${status==='holiday'?'<div class="cal-corner holiday">OFF</div>':''}
+      ${status==='wfh'?'<div class="cal-corner wfh">WFH</div>':''}
+      ${status==='halfday'?'<div class="cal-corner halfday">½</div>':''}
+      <div class="cal-chips">${chips.join('')}</div>
+      ${dots.length?`<div class="cal-dot-row">${dots.join('')}</div>`:''}
+    </div>`;
+  }
+  const legend = state.clients.map(c=>`<div class="item"><span class="swatch" style="background:${c.color}"></span>${escapeHTML(c.name)}</div>`).join('');
+
+  return `
+    <div class="cal-head"><div class="cal-navbtn" id="cal-prev">‹</div><h2>${monthName}</h2><div class="cal-navbtn" id="cal-next">›</div></div>
+    <div class="cal-hint">Saturdays alternate automatically (WFH / off) — every working Saturday is also biweekly keyword ranking day. Tap any day to add a holiday or half-day override.</div>
+    <div class="cal-grid">
+      ${DAYS.concat('Sun').map(d=>`<div class="cal-dow">${d}</div>`).join('')}
+      ${cells}
+    </div>
+    <div class="cal-legend">
+      ${legend}
+      <div class="item"><span class="chipdemo">Name</span>monthly report</div>
+      <div class="item"><span class="chipdemo" style="background:none;border:1px solid var(--teal);color:var(--teal);">kw ranking</span>biweekly ranking (working Sat)</div>
+      <div class="item"><span class="cal-dot" style="background:var(--ink-soft);"></span>one-off task</div>
+      <div class="item"><span class="cal-dot recur" style="color:var(--ink-soft);"></span>recurring task (GMB, backlinks, blog, etc.)</div>
+      <div class="item"><span class="swatch" style="background:var(--rose-tint);border:1px solid var(--rose);"></span>holiday</div>
+      <div class="item"><span class="swatch" style="background:var(--amber-tint);border:1px solid var(--amber);"></span>WFH</div>
+      <div class="item"><span class="swatch" style="background:var(--violet-tint);border:1px solid var(--violet);"></span>half day</div>
+    </div>`;
+}
+
+/* ---------- CLIENTS ---------- */
+function renderClients(){
+  let html = `<div class="top-actions"><button class="btn" id="add-client-btn">${showAddClient?'Cancel':'+ Add client / project'}</button></div>`;
+  if(showAddClient){
+    html += `<div class="add-client-form">
+      <div class="form-label">Name</div>
+      <input type="text" class="form-input" id="new-client-name" placeholder="e.g. Atlantic Exim">
+      <div class="form-label" style="margin-top:12px;">Pick a colour to identify this client</div>
+      <div class="color-swatches">${COLOR_PALETTE.map(c=>`<div class="swatch-opt ${pickedColor===c?'selected':''}" style="background:${c}" data-pick-color="${c}"></div>`).join('')}</div>
+      <div style="margin-top:14px;"><button class="btn" id="confirm-add-client">Add client</button></div>
+    </div>`;
+  }
+  html += `<div class="client-grid">`;
+  const prio = state.clients.filter(c=>c.priority);
+  const other = state.clients.filter(c=>!c.priority);
+  [...prio, ...other].forEach(c=>{ html += clientCardHTML(c); });
+  html += `</div>`;
+  return html;
+}
+function clientCardHTML(c){
+  const open = openClientId===c.id;
+  return `<div class="client-card ${open?'open':''}" data-client="${c.id}">
+    <div class="client-head" data-toggle="${c.id}">
+      <span class="client-swatch" style="background:${c.color}"></span>
+      <span class="client-name">${escapeHTML(c.name)}</span>
+      <span class="client-sub">${c.priority?'priority · ':''}${c.reportDay?`reports on ${c.reportDay}`:'no report cycle set'}</span>
+      <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="client-body">
+      <div class="field-grid wide">
+        <div class="field"><label>Name</label><input type="text" data-field="name" data-client="${c.id}" value="${escapeAttr(c.name)}"></div>
+        <div class="field"><label>Reporting day</label><input type="number" min="1" max="31" data-field="reportDay" data-client="${c.id}" value="${c.reportDay||''}"></div>
+        <div class="field"><label>Reporting SMO</label><input type="text" data-field="smo" data-client="${c.id}" value="${escapeAttr(c.smo)}" placeholder="e.g. Diya"></div>
+        <div class="field"><label>GMB access</label><input type="text" data-field="gmbAccess" data-client="${c.id}" value="${escapeAttr(c.gmbAccess)}" placeholder="e.g. seogrp2"></div>
+        <div class="field"><label>Priority client?</label>
+          <select data-field="priority" data-client="${c.id}">
+            <option value="true" ${c.priority?'selected':''}>Yes — top priority</option>
+            <option value="false" ${!c.priority?'selected':''}>No — secondary</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Notes</label><input type="text" data-field="note" data-client="${c.id}" value="${escapeAttr(c.note||'')}" placeholder="Context notes for this client"></div>
+      <div class="subsection"><h4>Recurring tasks</h4>
+        ${c.recurring.map(rt=>recurRowHTML(c.id, rt)).join('')}
+        <button class="btn btn-ghost btn-sm" data-add-recur="${c.id}">+ Add recurring task</button>
+      </div>
+      <div class="subsection"><h4>One-off tasks</h4>
+        ${c.oneOff.length ? c.oneOff.map(t=>oneOffRowHTML(c.id,t)).join('') : '<div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px;">e.g. "Meeting with dev team about page optimization"</div>'}
+        <button class="btn btn-ghost btn-sm" data-add-oneoff="${c.id}">+ Add one-off task</button>
+      </div>
+      <div style="margin-top:16px;"><button class="btn btn-danger btn-sm" data-del-client="${c.id}">Delete this client</button></div>
+    </div>
+  </div>`;
+}
+function recurRowHTML(clientId, rt){
+  return `<div class="recur-row" data-recur="${rt.id}" data-client="${clientId}">
+    <div class="recur-top">
+      <input type="text" value="${escapeAttr(rt.label)}" data-recur-label="${rt.id}" data-client="${clientId}">
+      <div class="daychips">${DAYS.map(d=>`<div class="daychip ${rt.days.includes(d)?'on':''}" data-day="${d}" data-recur="${rt.id}" data-client="${clientId}">${d[0]}</div>`).join('')}</div>
+      <button class="icon-btn" data-del-recur="${rt.id}" data-client="${clientId}" title="Remove"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <button class="small-note-toggle" data-toggle-recur-notes="${rt.id}">${rt.notes?'view/edit notes':'+ add notes'}</button>
+    <div class="notes-box" style="display:none;" data-recur-notes-box="${rt.id}" data-client-for-notes="${clientId}"><textarea placeholder="How-to steps or reminders for this recurring task...">${escapeHTML(rt.notes||'')}</textarea></div>
+  </div>`;
+}
+function oneOffRowHTML(clientId, t){
+  return `<div class="oneoff-row" data-oneoff="${t.id}" data-client="${clientId}">
+    <div class="oneoff-top">
+      <div class="chk ${t.done?'checked':''}" data-oneoff-toggle="${t.id}" data-client="${clientId}"></div>
+      <input type="text" value="${escapeAttr(t.label)}" data-oneoff-label="${t.id}" data-client="${clientId}">
+      <input type="date" value="${t.date||''}" data-oneoff-date="${t.id}" data-client="${clientId}">
+      <button class="icon-btn" data-del-oneoff="${t.id}" data-client="${clientId}" title="Remove"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <button class="small-note-toggle" data-toggle-oneoff-notes="${t.id}">${t.notes?'view/edit notes':'+ add notes'}</button>
+    <div class="notes-box" style="display:none;" data-oneoff-notes-box="${t.id}" data-client-for-notes="${clientId}"><textarea placeholder="Notes for this task...">${escapeHTML(t.notes||'')}</textarea></div>
+  </div>`;
+}
+
+/* ---------- SENIOR TASKS ---------- */
+function renderSenior(){
+  let html = `<div class="senior-form">
+    <div><div class="form-label">Task</div><input type="text" class="form-input" id="new-senior-title" placeholder="e.g. Fix schema on 5 client pages"></div>
+    <div><div class="form-label">Project / client tag</div><input type="text" class="form-input" id="new-senior-project" placeholder="e.g. BestoSEO, Atlantic Exim"></div>
+    <div><div class="form-label">Priority (2 = highest secondary)</div><input type="number" class="form-input" id="new-senior-priority" min="2" max="5" value="2"></div>
+    <div><div class="form-label">Deadline</div><input type="date" class="form-input" id="new-senior-deadline"></div>
+    <div class="full"><div class="form-label">How-to / key notes</div><textarea class="form-textarea" id="new-senior-notes" placeholder="Steps, reminders..."></textarea></div>
+    <div class="full"><button class="btn" id="add-senior-btn">+ Add task</button></div>
+  </div>`;
+  const active = state.seniorTasks.filter(t=>t.status!=='done').sort((a,b)=> (a.priority-b.priority) || (a.deadline||'9999').localeCompare(b.deadline||'9999'));
+  const done = state.seniorTasks.filter(t=>t.status==='done');
+  html += `<div class="section-title first">Open tasks <span class="count">· ${active.length}</span></div>`;
+  html += active.length ? active.map(t=>seniorCardHTML(t)).join('') : `<div class="empty-note">No senior-assigned tasks yet.</div>`;
+  if(done.length){
+    html += `<div class="section-title">Completed <span class="count">· ${done.length}</span></div>`;
+    html += done.map(t=>seniorCardHTML(t)).join('');
+  }
+  return html;
+}
+function seniorCardHTML(t){
+  const overdue = t.deadline && t.status!=='done' && t.deadline < dateKey(new Date());
+  return `<div class="senior-card" data-senior="${t.id}">
+    <div class="senior-top">
+      <div style="flex:1;">
+        <div class="task-label" style="${t.status==='done'?'text-decoration:line-through;opacity:.6;':''}">${escapeHTML(t.title)}</div>
+        <div class="task-meta">${t.project?escapeHTML(t.project)+' · ':''}P${t.priority}${t.deadline?` · <span class="${overdue?'tag-rose':''}">${overdue?'overdue · ':'due '}${t.deadline}</span>`:''}</div>
+      </div>
+      <select class="status-select" data-senior-status="${t.id}">
+        <option value="not_started" ${t.status==='not_started'?'selected':''}>Not started</option>
+        <option value="in_progress" ${t.status==='in_progress'?'selected':''}>In progress</option>
+        <option value="waiting" ${t.status==='waiting'?'selected':''}>Waiting on client</option>
+        <option value="done" ${t.status==='done'?'selected':''}>Done</option>
+      </select>
+      <button class="icon-btn" data-del-senior="${t.id}" title="Delete"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <button class="notes-toggle" data-toggle-senior-notes="${t.id}">${t.notes?'view/edit notes':'+ add notes'}</button>
+    <div class="notes-box" style="display:none;" data-senior-notes-box="${t.id}"><textarea placeholder="How-to notes...">${escapeHTML(t.notes||'')}</textarea></div>
+  </div>`;
+}
+
+/* ---------- handlers ---------- */
+async function attachPanelHandlers(){
+  document.getElementById('nav-prev')?.addEventListener('click',()=>{ viewedDate.setDate(viewedDate.getDate()-1); render(); });
+  document.getElementById('nav-next')?.addEventListener('click',()=>{ viewedDate.setDate(viewedDate.getDate()+1); render(); });
+  document.getElementById('jump-today')?.addEventListener('click',()=>{ viewedDate = new Date(); render(); });
+  document.getElementById('cal-prev')?.addEventListener('click',()=>{ calMonth--; if(calMonth<0){calMonth=11;calYear--;} render(); });
+  document.getElementById('cal-next')?.addEventListener('click',()=>{ calMonth++; if(calMonth>11){calMonth=0;calYear++;} render(); });
+  document.querySelectorAll('[data-cal-cell]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const key = el.dataset.calCell;
+      const cur = state.holidays[key];
+      if(!cur) state.holidays[key]='holiday';
+      else if(cur==='holiday') state.holidays[key]='halfday';
+      else if(cur==='halfday') state.holidays[key]='wfh';
+      else delete state.holidays[key];
+      await saveData(); render();
+    });
+  });
+
+  document.querySelectorAll('[data-comp]').forEach(el=>{
+    el.addEventListener('click', async (ev)=>{ ev.stopPropagation();
+      state.completions[el.dataset.comp] = !state.completions[el.dataset.comp];
+      await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-oneoff-done]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const t = findClient(el.dataset.oneoffClient).oneOff.find(x=>x.id===el.dataset.oneoffDone);
+      t.done = !t.done; await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-senior-done]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const t = state.seniorTasks.find(x=>x.id===el.dataset.seniorDone);
+      t.status = t.status==='done' ? 'not_started' : 'done';
+      await saveData(); render();
+    });
+  });
+
+  // Today tab notes: view/edit, saves back to the underlying recurring task or one-off task
+  document.querySelectorAll('[data-toggle-today-notes]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const box = document.querySelector(`[data-today-notes-box="${el.dataset.toggleTodayNotes}"]`);
+      if(!box) return;
+      box.style.display = box.style.display==='none' ? 'block' : 'none';
+      const ta = box.querySelector('textarea');
+      if(box.style.display==='block'){
+        ta.focus();
+        ta.onblur = async ()=>{
+          if(el.dataset.notesType==='recur'){
+            const c = findClient(el.dataset.notesClient);
+            const rt = c && c.recurring.find(r=>r.id===el.dataset.notesId);
+            if(rt) rt.notes = ta.value;
+          } else if(el.dataset.notesType==='oneoff'){
+            const c = findClient(el.dataset.notesClient);
+            const t = c && c.oneOff.find(x=>x.id===el.dataset.notesId);
+            if(t) t.notes = ta.value;
+          }
+          await saveData();
+        };
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-toggle]').forEach(el=>{
+    el.addEventListener('click', ()=>{ openClientId = openClientId===el.dataset.toggle ? null : el.dataset.toggle; render(); });
+  });
+  document.querySelectorAll('[data-field]').forEach(el=>{
+    el.addEventListener('change', async ()=>{
+      const c = findClient(el.dataset.client);
+      let val = el.value;
+      if(el.dataset.field==='priority') val = val==='true';
+      if(el.dataset.field==='reportDay') val = val ? parseInt(val,10) : null;
+      c[el.dataset.field] = val;
+      await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-recur-label]').forEach(el=>{
+    el.addEventListener('change', async ()=>{
+      findClient(el.dataset.client).recurring.find(r=>r.id===el.dataset.recurLabel).label = el.value;
+      await saveData();
+    });
+  });
+  document.querySelectorAll('.daychip').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const rt = findClient(el.dataset.client).recurring.find(r=>r.id===el.dataset.recur);
+      const d = el.dataset.day;
+      if(rt.days.includes(d)) rt.days = rt.days.filter(x=>x!==d); else rt.days.push(d);
+      await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-del-recur]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const c = findClient(el.dataset.client);
+      c.recurring = c.recurring.filter(r=>r.id!==el.dataset.delRecur);
+      await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-add-recur]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      findClient(el.dataset.addRecur).recurring.push({id:uid(), label:'New task', days:[], notes:''});
+      await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-toggle-recur-notes]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const box = document.querySelector(`[data-recur-notes-box="${el.dataset.toggleRecurNotes}"]`);
+      box.style.display = box.style.display==='none' ? 'block' : 'none';
+      const ta = box.querySelector('textarea');
+      if(box.style.display==='block'){
+        ta.onblur = async ()=>{
+          findClient(box.dataset.clientForNotes).recurring.find(r=>r.id===el.dataset.toggleRecurNotes).notes = ta.value;
+          await saveData();
+        };
+      }
+    });
+  });
+  document.querySelectorAll('[data-add-oneoff]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      findClient(el.dataset.addOneoff).oneOff.push({id:uid(), label:'New task', date: dateKey(new Date()), notes:'', done:false});
+      await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-oneoff-toggle]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const t = findClient(el.dataset.client).oneOff.find(x=>x.id===el.dataset.oneoffToggle);
+      t.done = !t.done; await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-oneoff-label]').forEach(el=>{
+    el.addEventListener('change', async ()=>{
+      findClient(el.dataset.client).oneOff.find(x=>x.id===el.dataset.oneoffLabel).label = el.value;
+      await saveData();
+    });
+  });
+  document.querySelectorAll('[data-oneoff-date]').forEach(el=>{
+    el.addEventListener('change', async ()=>{
+      findClient(el.dataset.client).oneOff.find(x=>x.id===el.dataset.oneoffDate).date = el.value;
+      await saveData();
+    });
+  });
+  document.querySelectorAll('[data-del-oneoff]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const c = findClient(el.dataset.client);
+      c.oneOff = c.oneOff.filter(t=>t.id!==el.dataset.delOneoff);
+      await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-toggle-oneoff-notes]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const box = document.querySelector(`[data-oneoff-notes-box="${el.dataset.toggleOneoffNotes}"]`);
+      box.style.display = box.style.display==='none' ? 'block' : 'none';
+      const ta = box.querySelector('textarea');
+      if(box.style.display==='block'){
+        ta.onblur = async ()=>{
+          findClient(box.dataset.clientForNotes).oneOff.find(x=>x.id===el.dataset.toggleOneoffNotes).notes = ta.value;
+          await saveData();
+        };
+      }
+    });
+  });
+  document.querySelectorAll('[data-del-client]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      if(!confirm('Delete this client/project? This removes all its tasks.')) return;
+      state.clients = state.clients.filter(c=>c.id!==el.dataset.delClient);
+      await saveData(); render();
+    });
+  });
+  document.getElementById('add-client-btn')?.addEventListener('click', ()=>{
+    showAddClient = !showAddClient;
+    pickedColor = COLOR_PALETTE[state.clients.length % COLOR_PALETTE.length];
+    render();
+  });
+  document.querySelectorAll('[data-pick-color]').forEach(el=>{
+    el.addEventListener('click', ()=>{ pickedColor = el.dataset.pickColor; render(); });
+  });
+  document.getElementById('confirm-add-client')?.addEventListener('click', async ()=>{
+    const nameInput = document.getElementById('new-client-name');
+    const name = nameInput.value.trim();
+    if(!name){ showToast('Enter a client name first'); return; }
+    state.clients.push({ id: uid(), name, priority:false, color: pickedColor, reportDay:null, smo:'', gmbAccess:'', note:'', recurring:[], oneOff:[] });
+    showAddClient = false;
+    await saveData(); render();
+    showToast(`${name} added — it'll now show on the Calendar too`);
+  });
+  document.getElementById('add-senior-btn')?.addEventListener('click', async ()=>{
+    const title = document.getElementById('new-senior-title').value.trim();
+    if(!title){ showToast('Add a task title first'); return; }
+    state.seniorTasks.push({ id: uid(), title, project: document.getElementById('new-senior-project').value.trim(),
+      priority: parseInt(document.getElementById('new-senior-priority').value,10) || 2,
+      deadline: document.getElementById('new-senior-deadline').value || null,
+      notes: document.getElementById('new-senior-notes').value.trim(), status: 'not_started' });
+    await saveData(); render();
+  });
+  document.querySelectorAll('[data-senior-status]').forEach(el=>{
+    el.addEventListener('change', async ()=>{
+      state.seniorTasks.find(x=>x.id===el.dataset.seniorStatus).status = el.value;
+      await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-del-senior]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      state.seniorTasks = state.seniorTasks.filter(t=>t.id!==el.dataset.delSenior);
+      await saveData(); render();
+    });
+  });
+  document.querySelectorAll('[data-toggle-senior-notes]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const box = document.querySelector(`[data-senior-notes-box="${el.dataset.toggleSeniorNotes}"]`);
+      box.style.display = box.style.display==='none' ? 'block' : 'none';
+      const ta = box.querySelector('textarea');
+      if(box.style.display==='block'){
+        ta.onblur = async ()=>{
+          state.seniorTasks.find(x=>x.id===el.dataset.toggleSeniorNotes).notes = ta.value;
+          await saveData();
+        };
+      }
+    });
+  });
+}
+
+(async function init(){ await loadData(); render(); })();
+</script>
+</body>
+</html>
